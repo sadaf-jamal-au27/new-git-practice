@@ -1,16 +1,65 @@
 name: CI
+
 on:
   push:
-    branches:
-      - master
-      - develop
+    branches: [master, develop]
   pull_request:
-    branches:
-      - master
-      - develop
-jobs:
-  hello:
+    branches: [master, develop]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to plan
+        required: true
+        type: choice
+        options: [dev, qa, test, prod]
 
+jobs:
+  validate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [apis, vpc, compute_engine, cloud_sql, cloud_storage, iam]
     steps:
-      - run: echo "Hello, Rachit!"      
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Check formatting
+        if: matrix.service == 'apis'
+        run: terraform fmt -check -recursive
+      - name: Initialize without a backend
+        run: terraform -chdir=stacks/${{ matrix.service }} init -backend=false -input=false
+      - name: Validate configuration
+        run: terraform -chdir=stacks/${{ matrix.service }} validate
+
+  plan:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    environment: ${{ inputs.environment || (github.ref_name == 'master' && 'prod' || 'dev') }}
+    env:
+      TARGET_ENV: ${{ inputs.environment || (github.ref_name == 'master' && 'prod' || 'dev') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [apis, vpc, compute_engine, cloud_sql, cloud_storage, iam]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Authenticate to Google Cloud with Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_TERRAFORM_SERVICE_ACCOUNT }}
+      - name: Initialize remote state
+        run: terraform -chdir=stacks/${{ matrix.service }} init -input=false -backend-config=../../environment/${{ env.TARGET_ENV }}/${{ matrix.service }}.hcl
+      - name: Create plan
+        run: terraform -chdir=stacks/${{ matrix.service }} plan -input=false -no-color -var-file=../../environment/${{ env.TARGET_ENV }}/${{ matrix.service }}.tfvars

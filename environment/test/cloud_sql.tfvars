@@ -1,0 +1,10 @@
+project_id          = "REPLACE_WITH_TEST_PROJECT_ID"
+name                = "app-db-test"
+region              = "us-central1"
+database_version    = "POSTGRES_15"
+tier                = "db-custom-1-3840"
+disk_size_gb        = 20
+availability_type   = "ZONAL"
+deletion_protection = false
+network_name        = "app-vpc-test"
+database_name       = "app"

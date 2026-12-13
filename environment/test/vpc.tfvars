@@ -1,0 +1,6 @@
+project_id            = "REPLACE_WITH_TEST_PROJECT_ID"
+name                  = "app-vpc-test"
+subnet_name           = "app-subnet-test"
+region                = "us-central1"
+subnet_cidr           = "10.22.0.0/20"
+private_services_cidr = "10.32.0.0/16"
