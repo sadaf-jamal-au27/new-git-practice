@@ -1,0 +1,10 @@
+project_id          = "REPLACE_WITH_PROD_PROJECT_ID"
+name                = "app-db-prod"
+region              = "us-central1"
+database_version    = "POSTGRES_15"
+tier                = "db-custom-2-7680"
+disk_size_gb        = 50
+availability_type   = "REGIONAL"
+deletion_protection = true
+network_name        = "app-vpc-prod"
+database_name       = "app"

@@ -1,0 +1,6 @@
+project_id            = "REPLACE_WITH_QA_PROJECT_ID"
+name                  = "app-vpc-qa"
+subnet_name           = "app-subnet-qa"
+region                = "us-central1"
+subnet_cidr           = "10.21.0.0/20"
+private_services_cidr = "10.31.0.0/16"
