@@ -1,4 +1,4 @@
-# GCP Terraform infrastructure
+# GCP Terraform infrastructure and development
 
 This repository contains reusable Terraform modules in `modules/`, deployable
 root configurations in `stacks/`, and per-environment configuration in
