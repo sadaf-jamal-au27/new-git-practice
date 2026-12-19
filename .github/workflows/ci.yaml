@@ -18,11 +18,14 @@ jobs:
       - name: Terraform formatting check
         run: terraform fmt -check -recursive
       - name: Terraform initialization
-        run: terraform init
+        working-directory: stacks/apis
+        run: terraform init -backend-config=../../environment/dev/apis.hcl
       - name: Terraform validation
+        working-directory: stacks/apis
         run: terraform validate
       - name: Terraform plan
-        run: terraform plan
+        working-directory: stacks/apis
+        run: terraform plan -var-file=../../environment/dev/apis.tfvars -out=tfplan
       - name: Terraform apply
         if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/release'
         run: terraform apply -auto-approve
