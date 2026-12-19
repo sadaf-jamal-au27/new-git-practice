@@ -4,28 +4,38 @@ on:
     branches: [master,develop,release]
   pull_request:
     branches: [master,develop,release]
+
 jobs:
   terraform:
+    name: Terraform
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
-      
+        uses: actions/checkout@v3
+
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v2
         with:
-          terraform_version: "1.9.8"
-      - name: Terraform formatting check
-        run: terraform fmt -check -recursive
-      - name: Terraform initialization
-        working-directory: stacks/apis
-        run: terraform init -backend-config=../../environment/dev/apis.hcl
-      - name: Terraform validation
-        working-directory: stacks/apis
+          terraform_version: 1.7.6
+      
+      - name: Login to GCP
+        uses: google-github-actions/auth@v1
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.TF_SA }}
+      - name: Terraform Format
+        run: terraform fmt -check
+      - name: Terraform Init
+        run: terraform init -backend-config=environment/dev/apis.hcl -backend-config=environment/dev/cloud_sql.hcl -backend-config=environment/dev/cloud_storage.hcl 
+
+
+      - name: Terraform Validate
+        working-directory: modules/apis
         run: terraform validate
-      - name: Terraform plan
-        working-directory: stacks/apis
-        run: terraform plan -var-file=../../environment/dev/apis.tfvars -out=tfplan
-      - name: Terraform apply
+
+      - name: Terraform Plan
+        run: terraform plan -var-file= ../../environment/dev/apis.tfvars -var-file=../../environment/dev/cloud_sql.tfvars -var-file=../../environment/dev/cloud_storage.tfvars 
+
+      - name: Terraform Apply
         if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/release'
-        run: terraform apply -auto-approve
+        run: terraform apply -auto-approve -var-file= ../../environment/dev/apis.tfvars -var-file=../../environment/dev/cloud_sql.tfvars -var-file=../../environment/dev/cloud_storage.tfvars
