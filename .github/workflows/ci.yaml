@@ -45,4 +45,4 @@ jobs:
       - name: Terraform Apply
         if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/release'
         working-directory: modules/apis
-        run: terraform apply -auto-approve -var-file=../../environment/dev/apis.tfvars -var-file=../../environment/dev/cloud_sql.tfvars -var-file=../../environment/dev/cloud_storage.tfvars
+        run: terraform apply -auto-approve -var-file=../../environment/dev/apis.tfvars 
