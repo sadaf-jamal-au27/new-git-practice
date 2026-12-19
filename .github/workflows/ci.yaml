@@ -27,8 +27,10 @@ jobs:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.TF_SA }}
       - name: Terraform Format
+        working-directory: modules/apis
         run: terraform fmt -check
       - name: Terraform Init
+        working-directory: modules/apis
         run: terraform init -backend-config=environment/dev/apis.hcl 
 
 
@@ -37,8 +39,10 @@ jobs:
         run: terraform validate
 
       - name: Terraform Plan
+        working-directory: modules/apis
         run: terraform plan -var-file= ../../environment/dev/apis.tfvars 
 
       - name: Terraform Apply
         if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/release'
+        working-directory: modules/apis
         run: terraform apply -auto-approve -var-file= ../../environment/dev/apis.tfvars -var-file=../../environment/dev/cloud_sql.tfvars -var-file=../../environment/dev/cloud_storage.tfvars
