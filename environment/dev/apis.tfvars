@@ -1,4 +1,4 @@
-project_id = "REPLACE_WITH_DEV_PROJECT_ID"
+project_id = "beyondthecloud-sadaf"
 services = [
   "compute.googleapis.com",
   "iam.googleapis.com",
