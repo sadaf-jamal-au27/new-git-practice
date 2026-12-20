@@ -3,6 +3,11 @@
 This repository contains reusable Terraform modules in `modules/` and
 per-environment configuration in `environment/`.
 
+Student learning materials:
+
+- [Project guide](./docs/PROJECT_GUIDE.md)
+- [Student assignment](./docs/STUDENT_ASSIGNMENT.md)
+
 Each environment contains two files per service:
 
 - `<service>.hcl` configures that environment's GCS remote-state bucket and a
@@ -58,7 +63,7 @@ Pull requests run formatting and validation without GCP credentials. Pushes run
 plans and apply the plans to the selected environment. Manual workflow runs can
 select `dev`, `qa`, `test`, or `prod` and choose whether to apply.
 
-Configure these GitHub repository or environment secrets:
+Configure these GitHub repository or environment variables:
 
-- `GCP_WIF_PROVIDER`: full Workload Identity Provider resource name
-- `GCP_TERRAFORM_SERVICE_ACCOUNT`: Terraform service account email
+- `WIF_PROVIDER`: full Workload Identity Provider resource name
+- `TF_SA`: Terraform service account email
