@@ -1,0 +1,62 @@
+name: Terraform Destroy(manual)
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment"
+        type: choice
+        required: true
+        options:
+          - dev
+          - qa
+          - test
+          - prod
+      module:
+        description: "Module to destroy"
+        type: choice
+        required: true
+        options: [cloud_storage]
+      confirm:
+        description: "Type destroy to confirm"
+        type: string
+        required: true
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: destroy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  terraform-destroy:
+    name: Terraform Destroy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate destroy confirmation
+        if: ${{ github.event.inputs.confirm != 'destroy' }}
+        run: |
+          echo "::error::Confirmation must be exactly 'destroy'."
+          exit 1
+
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Login to GCP
+        uses: google-github-actions/auth@v1
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.TF_SA }}
+
+      - name: Terraform Init
+        working-directory: modules/${{ github.event.inputs.module }}
+        run: terraform init -backend-config=../../environment/${{ github.event.inputs.environment }}/${{ github.event.inputs.module }}.hcl
+
+      - name: Terraform Destroy
+        working-directory: modules/${{ github.event.inputs.module }}
+        run: terraform destroy -auto-approve -var-file=../../environment/${{ github.event.inputs.environment }}/${{ github.event.inputs.module }}.tfvars
