@@ -1,0 +1,6 @@
+project_id            = "REPLACE_WITH_DEV_PROJECT_ID"
+name                  = "app-vpc-dev"
+subnet_name           = "app-subnet-dev"
+region                = "us-central1"
+subnet_cidr           = "10.20.0.0/20"
+private_services_cidr = "10.30.0.0/16"
