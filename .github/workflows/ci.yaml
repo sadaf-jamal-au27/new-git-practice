@@ -30,19 +30,19 @@ jobs:
         working-directory: modules/apis
         run: terraform fmt -check
       - name: Terraform Init
-        working-directory: modules/apis
-        run: terraform init -backend-config=../../environment/dev/apis.hcl 
+        working-directory: modules/cloud_storage
+        run: terraform init -backend-config=../../environment/dev/cloud_storage.hcl
 
 
       - name: Terraform Validate
-        working-directory: modules/apis
+        working-directory: modules/cloud_storage
         run: terraform validate
 
       - name: Terraform Plan
-        working-directory: modules/apis
-        run: terraform plan -var-file=../../environment/dev/apis.tfvars 
+        working-directory: modules/cloud_storage
+        run: terraform plan -var-file=../../environment/dev/cloud_storage.tfvars 
 
       - name: Terraform Apply
         if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/release'
-        working-directory: modules/apis
-        run: terraform apply -auto-approve -var-file=../../environment/dev/apis.tfvars 
+        working-directory: modules/cloud_storage
+        run: terraform apply -auto-approve -var-file=../../environment/dev/cloud_storage.tfvars 

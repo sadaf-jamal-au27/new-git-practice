@@ -1,4 +1,4 @@
-project_id    = "REPLACE_WITH_DEV_PROJECT_ID"
+project_id    = "beyondthecloud-sadaf"
 bucket_name   = "myapp-dev-unique-suffix"
 location      = "US"
 force_destroy = false
