@@ -1,9 +1,10 @@
-name: Terraform Destroy(manual)
+name: Terraform Destroy (manual)
+
 on:
   workflow_dispatch:
     inputs:
       environment:
-        description: "Environment"
+        description: "Environment to destroy"
         type: choice
         required: true
         options:
@@ -15,40 +16,102 @@ on:
         description: "Module to destroy"
         type: choice
         required: true
-        options: [cloud_storage]
+        options:
+          - cloud_storage
       confirm:
         description: "Type destroy to confirm"
         type: string
         required: true
+
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: destroy-${{ github.ref }}
+  group: terraform-destroy-${{ github.event.inputs.environment }}-${{ github.event.inputs.module }}
   cancel-in-progress: false
 
 jobs:
-  terraform-destroy:
-    name: Terraform Destroy
+  plan-destroy:
+    name: Create destroy plan
     runs-on: ubuntu-latest
     steps:
+      - name: Require the default branch
+        if: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+        run: |
+          echo "::error::Run this workflow from the repository's default branch."
+          exit 1
+
       - name: Validate destroy confirmation
         if: ${{ github.event.inputs.confirm != 'destroy' }}
         run: |
           echo "::error::Confirmation must be exactly 'destroy'."
           exit 1
 
+      - name: Require a read-only GCP plan account
+        if: ${{ vars.TF_PLAN_SA == '' }}
+        run: |
+          echo "::error::Set the TF_PLAN_SA repository variable to a read-only GCP service account."
+          exit 1
+
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.9.8
 
-      - name: Login to GCP
-        uses: google-github-actions/auth@v1
+      - name: Authenticate to GCP with read-only plan account
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.TF_PLAN_SA }}
+
+      - name: Terraform Init
+        working-directory: modules/${{ github.event.inputs.module }}
+        run: terraform init -backend-config=../../environment/${{ github.event.inputs.environment }}/${{ github.event.inputs.module }}.hcl
+
+      - name: Create and display destroy plan
+        working-directory: modules/${{ github.event.inputs.module }}
+        run: |
+          terraform plan \
+            -destroy \
+            -input=false \
+            -lock-timeout=5m \
+            -out=destroy.tfplan \
+            -var-file=../../environment/${{ github.event.inputs.environment }}/${{ github.event.inputs.module }}.tfvars
+          terraform show -no-color destroy.tfplan >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload destroy plan
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: terraform-destroy-plan
+          path: modules/${{ github.event.inputs.module }}/destroy.tfplan
+          if-no-files-found: error
+          retention-days: 1
+
+  apply-destroy:
+    name: Apply reviewed destroy plan
+    needs: plan-destroy
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event.inputs.environment }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.TF_SA }}
@@ -57,6 +120,12 @@ jobs:
         working-directory: modules/${{ github.event.inputs.module }}
         run: terraform init -backend-config=../../environment/${{ github.event.inputs.environment }}/${{ github.event.inputs.module }}.hcl
 
-      - name: Terraform Destroy
+      - name: Download destroy plan
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: terraform-destroy-plan
+          path: modules/${{ github.event.inputs.module }}
+
+      - name: Apply reviewed destroy plan
         working-directory: modules/${{ github.event.inputs.module }}
-        run: terraform destroy -auto-approve -var-file=../../environment/${{ github.event.inputs.environment }}/${{ github.event.inputs.module }}.tfvars
+        run: terraform apply -input=false destroy.tfplan
