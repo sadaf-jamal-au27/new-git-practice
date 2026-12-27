@@ -27,7 +27,7 @@ jobs:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.TF_SA }}
       - name: Terraform Format
-        working-directory: modules/apis
+        working-directory: modules/cloud_storage
         run: terraform fmt -check
       - name: Terraform Init
         working-directory: modules/cloud_storage
