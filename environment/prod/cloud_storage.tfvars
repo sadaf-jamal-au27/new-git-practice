@@ -1,4 +1,4 @@
-project_id    = "REPLACE_WITH_PROD_PROJECT_ID"
+project_id    = "beyondthecloud-516809"
 bucket_name   = "myapp-prod-unique-suffix"
 location      = "US"
 force_destroy = false
